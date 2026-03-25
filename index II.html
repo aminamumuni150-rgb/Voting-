@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Voting with Admin Control</title>
+    <style>
+        :root { --primary: #2563eb; --bg: #f8fafc; --card: #ffffff; --success: #10b981; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg); color: #1e293b; margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .vote-container { width: 100%; max-width: 500px; background: var(--card); padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+        .header { text-align: center; margin-bottom: 30px; }
+        .candidate-card { display: flex; align-items: center; justify-content: space-between; padding: 15px; border: 2px solid #e2e8f0; border-radius: 12px; margin-bottom: 15px; cursor: pointer; transition: 0.2s; }
+        .candidate-card:hover { border-color: var(--primary); }
+        .submit-btn { width: 100%; padding: 15px; background: var(--primary); color: white; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; }
+        
+        /* Chart Styles */
+        #successScreen { display: none; text-align: center; }
+        .result-row { text-align: left; margin-bottom: 20px; }
+        .label-group { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 14px; font-weight: bold; }
+        .bar-bg { background: #e2e8f0; height: 12px; border-radius: 6px; overflow: hidden; }
+        .bar-fill { background: var(--primary); height: 100%; width: 0%; transition: width 1s ease-out; }
+
+        /* Secret Admin Style */
+        .admin-trigger { margin-top: 50px; color: #cbd5e1; font-size: 10px; cursor: pointer; border: none; background: none; width: 100%; }
+        .admin-trigger:hover { color: #94a3b8; }
+    </style>
+</head>
+<body>
+
+<div class="vote-container">
+    <div id="votingUI">
+        <div class="header">
+            <h1>Cast Your Vote</h1>
+            <p style="font-size:12px; color:#64748b">Program ID: eQxLX5KWe4SA1PlGbbm2</p>
+        </div>
+        <div id="candidates">
+            <label class="candidate-card"><span>Kofi Adams</span><input type="radio" name="candidate" value="Kofi"></label>
+            <label class="candidate-card"><span>Ama Boateng</span><input type="radio" name="candidate" value="Ama"></label>
+            <label class="candidate-card"><span>Kwesi Mensah</span><input type="radio" name="candidate" value="Kwesi"></label>
+        </div>
+        <button class="submit-btn" onclick="submitVote()">SUBMIT VOTE</button>
+    </div>
+
+    <div id="successScreen">
+        <div style="font-size: 50px; color: var(--success);">✔</div>
+        <h2>Vote Counted!</h2>
+        <div id="chartContainer"></div>
+        <button class="submit-btn" style="background:#64748b; margin-top:20px;" onclick="location.reload()">Next Voter</button>
+    </div>
+
+    <button class="admin-trigger" onclick="adminReset()">System Admin v1.0</button>
+</div>
+
+<script>
+    const ADMIN_PIN = "2026"; // You can change this to any 4 numbers
+
+    function submitVote() {
+        const selected = document.querySelector('input[name="candidate"]:checked');
+        if (!selected) return alert("Pick a candidate!");
+
+        let votes = JSON.parse(localStorage.getItem('election_data')) || { Kofi: 0, Ama: 0, Kwesi: 0 };
+        votes[selected.value]++;
+        localStorage.setItem('election_data', JSON.stringify(votes));
+
+        document.getElementById('votingUI').style.display = 'none';
+        document.getElementById('successScreen').style.display = 'block';
+        showResults(votes);
+    }
+
+    function showResults(votes) {
+        const container = document.getElementById('chartContainer');
+        const total = Object.values(votes).reduce((a, b) => a + b, 0);
+        container.innerHTML = "";
+        for (let name in votes) {
+            let count = votes[name];
+            let percent = total > 0 ? Math.round((count / total) * 100) : 0;
+            container.innerHTML += `
+                <div class="result-row">
+                    <div class="label-group"><span>${name}</span><span>${percent}%</span></div>
+                    <div class="bar-bg"><div class="bar-fill" style="width: ${percent}%"></div></div>
+                </div>`;
+        }
+    }
+
+    function adminReset() {
+        let pin = prompt("Enter Admin PIN to Reset Election:");
+        if (pin === ADMIN_PIN) {
+            if (confirm("WARNING: This will delete ALL votes. Continue?")) {
+                localStorage.removeItem('election_data');
+                alert("Election Cleared!");
+                location.reload();
+            }
+        } else {
+            alert("Incorrect PIN.");
+        }
+    }
+</script>
+</body>
+</html>
